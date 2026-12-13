@@ -1,12 +1,13 @@
 server:
-  port: 8101
+  port: ${SERVER_PORT:8101}
+
 spring:
   application:
     name: slam-service
   datasource:
-    url: jdbc:mysql://localhost:3306/slam_db
-    username: slam_user
-    password: SlamLocal_123
+    url: ${DB_URL:jdbc:mysql://localhost:3306/slam_db}
+    username: ${DB_USERNAME:slam_user}
+    password: ${DB_PASSWORD:SlamLocal_123}
   flyway:
     enabled: true
   servlet:
@@ -14,17 +15,19 @@ spring:
       max-file-size: 20MB
       max-request-size: 20MB
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
 app:
   s3:
-    endpoint: http://localhost:9090
-    region: us-east-1
-    access-key: test
-    secret-key: test
-    bucket: banking-file-platform
+    endpoint: ${S3_ENDPOINT:http://localhost:9090}
+    region: ${S3_REGION:us-east-1}
+    access-key: ${S3_ACCESS_KEY:test}
+    secret-key: ${S3_SECRET_KEY:test}
+    bucket: ${S3_BUCKET:banking-file-platform}
+
 management:
   endpoints:
     web:
