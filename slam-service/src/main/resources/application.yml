@@ -30,7 +30,7 @@ app:
   outbox:
     poll-interval-ms: ${OUTBOX_POLL_INTERVAL_MS:1000}
     batch-size: ${OUTBOX_BATCH_SIZE:20}
-    lock-duration-seconds: ${OUTBOX_LOCK_DURATION_SECONDS:60}
+    lock-duration-seconds: ${OUTBOX_LOCK_DURATION_SECONDS:300}
 
 management:
   endpoints:
