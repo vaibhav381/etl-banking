@@ -17,6 +17,6 @@ Configuration:
 |---|---:|---|
 | `app.outbox.poll-interval-ms` | 1000 | `OUTBOX_POLL_INTERVAL_MS` |
 | `app.outbox.batch-size` | 20 | `OUTBOX_BATCH_SIZE` |
-| `app.outbox.lock-duration-seconds` | 60 | `OUTBOX_LOCK_DURATION_SECONDS` |
+| `app.outbox.lock-duration-seconds` | 300 | `OUTBOX_LOCK_DURATION_SECONDS` |
 
 The S3 upload occurs before the MySQL transaction. If the database transaction fails after S3 succeeds, an orphaned S3 object may remain; object cleanup/compensation is a separate concern.
