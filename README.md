@@ -75,11 +75,11 @@ Open the repository root in IntelliJ and ensure both `slam-service` and `etl-ser
 Run the Gradle `build` task for each project, or from Git Bash at the repository root:
 
 ```bash
-(cd slam-service && ./gradlew clean build)
-(cd etl-service && ./gradlew clean build)
+(cd slam-service && bash gradlew clean build)
+(cd etl-service && bash gradlew clean build)
 ```
 
-On Windows Command Prompt use `gradlew.bat` instead of `./gradlew`. The Gradle wrapper is included in both Java projects.
+On Windows Command Prompt use `gradlew.bat` instead of `bash gradlew`. The Gradle wrapper is included in both Java projects.
 
 ## 3. Start SLAM service
 
@@ -87,7 +87,7 @@ Run `SlamServiceApplication` from IntelliJ, or:
 
 ```bash
 cd slam-service
-./gradlew bootRun
+bash gradlew bootRun
 ```
 
 At startup, Flyway creates the `file_audit` table and SLAM ensures the configured S3 bucket exists. The Kafka topic is declared with three partitions and replication factor one.
@@ -102,7 +102,7 @@ In a separate terminal, run `EtlServiceApplication`:
 
 ```bash
 cd etl-service
-./gradlew bootRun
+bash gradlew bootRun
 ```
 
 At startup, Flyway creates the `etl_file` table and the Kafka listener joins consumer group `etl-service`.
