@@ -1,53 +1,200 @@
-# Banking File Platform — starter
+# Banking File Platform
 
-This ZIP contains three small, separate applications:
+A local learning platform with three independently runnable applications:
 
-- **slam-service**: receives a CSV, performs basic checks, stores the original file in S3Mock, records an audit row in `slam_db`, and publishes a Kafka event.
-- **etl-service**: consumes the event, downloads the CSV from S3Mock, counts data rows (excluding the header), and records the result in `etl_db`.
-- **file-upload-ui**: React/Vite upload screen.
+- **SLAM service** accepts CSV uploads, stores the original file in S3-compatible storage, writes an audit record, and publishes a Kafka event.
+- **ETL service** consumes the event, downloads the file, counts non-empty data rows (excluding the header), and records the processing result.
+- **File upload UI** is a React/Vite screen that calls the SLAM API.
 
-## Existing infrastructure required
+## Architecture
 
-Keep your Docker Compose infrastructure running:
-- MySQL: `localhost:3306`
-- Kafka: `localhost:9092`
-- S3Mock: `http://localhost:9090`
-- S3 bucket: `banking-file-platform`
+```text
+React UI
+   |
+   | multipart/form-data
+   v
+SLAM service (8101)
+   |---- S3Mock: original CSV
+   |---- MySQL slam_db: file_audit
+   |
+   +---- Kafka: file-upload-events
+                    |
+                    v
+              ETL service (8102)
+                    |---- S3Mock: download CSV
+                    +---- MySQL etl_db: etl_file
+```
 
-The apps expect:
-- `slam_db`, user `slam_user`, password `SlamLocal_123`
-- `etl_db`, user `etl_user`, password `EtlLocal_123`
+## Prerequisites
 
-If your local passwords or bucket name differ, update each service's `src/main/resources/application.yml`.
+- Docker Desktop with Linux containers and Docker Compose
+- Java 21 or later (the ETL Gradle toolchain is currently set to Java 22; use a JDK 22 installation for that project)
+- Node.js 20+ and npm
+- IntelliJ IDEA with the Gradle plugin enabled
+- Git
 
-## Requirements
+The Java applications are run from IntelliJ or Gradle on the host. Their local configuration therefore uses `localhost` endpoints. The Compose network hostnames are only for containers communicating with each other.
 
-- Java 21
-- Node.js and npm
-- IntelliJ IDEA (or another Gradle-capable IDE)
+## 1. Configure and start infrastructure
 
-Open/import `slam-service` and `etl-service` as separate Gradle projects. No Gradle wrapper is included; use IntelliJ's Gradle integration or an installed Gradle.
+From the repository root:
 
-## Start the applications
+```bash
+cp infrastructure/.env.example infrastructure/.env
+```
 
-1. Run `EtlServiceApplication` from `etl-service` (port 8102).
-2. Run `SlamServiceApplication` from `slam-service` (port 8101).
-3. In `file-upload-ui`, run `npm install`, then `npm run dev`.
-4. Open `http://localhost:5173`.
+Edit `infrastructure/.env` and set local passwords. The values must match the credentials supplied to the applications (or override the applications' environment variables):
 
-Upload `sample.csv` with reporting period `202612`. Start ETL before uploading so it consumes the event.
+```env
+MYSQL_ROOT_PASSWORD=LocalRoot_123
+SLAM_DB_PASSWORD=SlamLocal_123
+ETL_DB_PASSWORD=EtlLocal_123
+```
 
-Health endpoints:
-- `http://localhost:8101/actuator/health`
-- `http://localhost:8102/actuator/health`
+Start MySQL, Kafka, Kafka UI, and S3Mock:
 
-## Simplifications and limitations
+```bash
+cd infrastructure
+docker compose up -d
+docker compose ps
+```
+
+Wait until MySQL and Kafka are healthy. Useful local dashboards/endpoints:
+
+- Kafka UI: http://localhost:8080
+- S3Mock API: http://localhost:9090
+- MySQL: localhost:3306
+- Kafka (host applications): localhost:9092
+
+The MySQL initialization script creates `slam_db`, `etl_db`, and their application users on the first initialization of the MySQL data volume. **Do not run `docker compose down -v` unless you intend to delete the local database and Kafka/S3Mock volumes.** If the MySQL volume already exists, changing the initialization script does not rerun it.
+
+## 2. Build the Java services
+
+Open the repository root in IntelliJ and ensure both `slam-service` and `etl-service` are linked as Gradle projects.
+
+Run the Gradle `build` task for each project, or from Git Bash at the repository root:
+
+```bash
+(cd slam-service && bash gradlew clean build)
+(cd etl-service && bash gradlew clean build)
+```
+
+On Windows Command Prompt use `gradlew.bat` instead of `bash gradlew`. The Gradle wrapper is included in both Java projects.
+
+## 3. Start SLAM service
+
+Run `SlamServiceApplication` from IntelliJ, or:
+
+```bash
+cd slam-service
+bash gradlew bootRun
+```
+
+At startup, Flyway creates the `file_audit` table and SLAM ensures the configured S3 bucket exists. The Kafka topic is declared with three partitions and replication factor one.
+
+Check:
+
+- http://localhost:8101/actuator/health
+
+## 4. Start ETL service
+
+In a separate terminal, run `EtlServiceApplication`:
+
+```bash
+cd etl-service
+bash gradlew bootRun
+```
+
+At startup, Flyway creates the `etl_file` table and the Kafka listener joins consumer group `etl-service`.
+
+Check:
+
+- http://localhost:8102/actuator/health
+
+Start ETL before uploading a file so the consumer is ready to process the event.
+
+## 5. Start the React UI
+
+In a third terminal:
+
+```bash
+cd file-upload-ui
+npm install
+npm run dev
+```
+
+Open http://localhost:5173.
+
+Choose a CSV file, a valid reporting period (YYYYMM, month 01-12), and a submission type (BSST, CARDS, or MORTGAGE). The UI sends the multipart request to `POST http://localhost:8101/api/files`.
+
+You can also test the API without the UI:
+
+```bash
+curl -i -X POST http://localhost:8101/api/files \
+  -F "file=@sample.csv" \
+  -F "reportingPeriod=202612" \
+  -F "submissionType=BSST"
+```
+
+## 6. Verify the end-to-end flow
+
+A successful upload response includes a `fileId`. Verify the corresponding records in DBeaver or a MySQL client.
+
+SLAM audit:
+
+```sql
+SELECT file_id, file_name, reporting_period, submission_type,
+       bucket_name, object_key, status, created_at
+FROM slam_db.file_audit
+ORDER BY id DESC;
+```
+
+ETL result:
+
+```sql
+SELECT file_id, file_name, reporting_period, status,
+       records_processed, error_message, created_at, updated_at
+FROM etl_db.etl_file
+ORDER BY id DESC;
+```
+
+For the supplied `sample.csv`, the expected result is `COMPLETED` with **3** processed data rows (the header is excluded).
+
+In Kafka UI, open the `file-upload-events` topic and inspect the record. Its JSON value contains `fileId`, `fileName`, `reportingPeriod`, `bucket`, and `objectKey`.
+
+The uploaded object is stored in the S3Mock bucket `banking-file-platform`, under a key shaped like `<reportingPeriod>/<fileId>/<fileName>`.
+
+## Configuration overrides
+
+Both services support environment-variable overrides so local defaults are not required in other environments:
+
+- `SERVER_PORT`
+- `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`
+- `KAFKA_BOOTSTRAP_SERVERS`
+- `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`
+
+ETL additionally supports `KAFKA_CONSUMER_GROUP`.
+
+The defaults in `application.yml` are for local development only. Do not use the sample credentials outside a local environment.
+
+## Troubleshooting
+
+- **MySQL connection refused:** confirm the MySQL container is healthy and port 3306 is available.
+- **Access denied / Flyway migration fails:** check the database users and passwords. The MySQL init script only runs when the data volume is first created.
+- **Kafka connection refused:** confirm Kafka is healthy and host applications use `localhost:9092` (not `kafka:29092`).
+- **Bucket not found:** check S3Mock is available at port 9090 and that SLAM startup completed its bucket initialization.
+- **Browser CORS error:** keep the Vite UI on port 5173; SLAM allows that local origin.
+- **ETL row is FAILED:** inspect `error_message` in `etl_db.etl_file` and the ETL application logs.
+
+## Current scope and known limitations
 
 This is a learning starter, not production-ready:
-- CSV validation checks extension, non-empty content and reporting-period format only. Header and business validation are not implemented.
-- SLAM publishes directly to Kafka after S3 upload and the audit insert. The transactional outbox is intentionally deferred.
-- S3, MySQL and Kafka operations are not one atomic transaction; recovery/reconciliation is not implemented.
-- ETL counts non-empty data rows after the header; it does not transform or persist individual business records.
-- The ETL table has a unique `file_id` as a basic duplicate guard, but robust idempotency, retries and failure recovery are not implemented.
-- Local credentials are placeholders. Do not use them outside local development.
-- Applications run locally from IntelliJ/npm for now. Dockerfiles and app Compose services will be added later.
+
+- CSV checks cover file presence, extension, and valid YYYYMM period only; there is no header/schema or business validation.
+- The file is uploaded to S3 and audited in MySQL before Kafka publishing. These operations are not one distributed transaction. If Kafka publishing fails, the file and audit row remain and require manual reconciliation.
+- A transactional outbox, robust retry/DLQ policy, and automated recovery are not included yet.
+- ETL counts non-empty data lines after the header; it does not transform or persist individual business records.
+- The ETL unique `file_id` is a basic duplicate guard, not full idempotent processing.
+- Files are currently read into memory by the upload endpoint; large-file streaming is not implemented.
+- S3Mock is for local integration testing, not production object storage.
+- The Java services are currently run on the host; container images and deployment pipelines are future work.

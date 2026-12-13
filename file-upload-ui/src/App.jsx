@@ -23,7 +23,7 @@ export default function App() {
     <h1>Banking File Platform</h1><p>Upload a reporting CSV file for processing.</p>
     <form onSubmit={submit}>
       <label>Reporting period (YYYYMM)
-        <input value={period} onChange={e=>setPeriod(e.target.value)} pattern="\\d{6}" required />
+        <input value={period} onChange={e=>setPeriod(e.target.value)} pattern="\d{6}" required />
       </label>
       <label>Submission type
         <select value={type} onChange={e=>setType(e.target.value)}>
