@@ -1,0 +1,32 @@
+server:
+  port: 8101
+spring:
+  application:
+    name: slam-service
+  datasource:
+    url: jdbc:mysql://localhost:3306/slam_db
+    username: slam_user
+    password: SlamLocal_123
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+app:
+  s3:
+    endpoint: http://localhost:9090
+    region: us-east-1
+    access-key: test
+    secret-key: test
+    bucket: banking-file-platform
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -1,0 +1,13 @@
+#!/bin/bash
+set -e
+
+mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" <<EOSQL
+CREATE DATABASE IF NOT EXISTS slam_db;
+CREATE DATABASE IF NOT EXISTS etl_db;
+
+CREATE USER IF NOT EXISTS 'slam_user'@'%' IDENTIFIED BY '${SLAM_DB_PASSWORD}';
+CREATE USER IF NOT EXISTS 'etl_user'@'%' IDENTIFIED BY '${ETL_DB_PASSWORD}';
+
+GRANT ALL PRIVILEGES ON slam_db.* TO 'slam_user'@'%';
+GRANT ALL PRIVILEGES ON etl_db.* TO 'etl_user'@'%';
+EOSQL

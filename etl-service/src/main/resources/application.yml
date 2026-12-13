@@ -1,0 +1,30 @@
+server:
+  port: 8102
+spring:
+  application:
+    name: etl-service
+  datasource:
+    url: jdbc:mysql://localhost:3306/etl_db
+    username: etl_user
+    password: EtlLocal_123
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: etl-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+app:
+  s3:
+    endpoint: http://localhost:9090
+    region: us-east-1
+    access-key: test
+    secret-key: test
+    bucket: banking-file-platform
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
