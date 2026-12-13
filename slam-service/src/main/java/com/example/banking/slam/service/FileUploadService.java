@@ -1,10 +1,6 @@
 package com.example.banking.slam.service;
 
-import com.example.banking.slam.messaging.FileUploadedEvent;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
@@ -13,28 +9,21 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 
 @Service
 public class FileUploadService {
 
     private final S3Client s3;
-    private final KafkaTemplate<String, String> kafka;
-    private final JdbcTemplate jdbc;
-    private final ObjectMapper objectMapper;
+    private final FileUploadTransactionService uploadTransactionService;
     private final String bucket;
 
     public FileUploadService(
             S3Client s3,
-            KafkaTemplate<String, String> kafka,
-            JdbcTemplate jdbc,
-            ObjectMapper objectMapper,
+            FileUploadTransactionService uploadTransactionService,
             @Value("${app.s3.bucket}") String bucket
     ) {
         this.s3 = s3;
-        this.kafka = kafka;
-        this.jdbc = jdbc;
-        this.objectMapper = objectMapper;
+        this.uploadTransactionService = uploadTransactionService;
         this.bucket = bucket;
     }
 
@@ -67,28 +56,17 @@ public class FileUploadService {
             throw new IllegalStateException("S3 upload failed: " + exception.getMessage(), exception);
         }
 
-        jdbc.update(
-                "INSERT INTO file_audit(file_id,file_name,reporting_period,submission_type,bucket_name,object_key,status) VALUES (?,?,?,?,?,?,?)",
-                id, name, period, type, bucket, key, "UPLOADED"
+        // The S3 call is deliberately outside the database transaction.
+        // The audit row and outbox row are committed atomically together.
+        uploadTransactionService.recordUploadAndOutboxEvent(
+                id, name, period, type, bucket, key
         );
-
-        try {
-            String eventJson = objectMapper.writeValueAsString(
-                    new FileUploadedEvent(id, name, period, bucket, key)
-            );
-            kafka.send("file-upload-events", id, eventJson).get(10, TimeUnit.SECONDS);
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while publishing file-upload event", exception);
-        } catch (Exception exception) {
-            throw new IllegalStateException("File was stored, but Kafka event publishing failed", exception);
-        }
 
         return Map.of(
                 "fileId", id,
                 "fileName", name,
                 "reportingPeriod", period,
-                "status", "UPLOADED_AND_EVENT_SENT"
+                "status", "UPLOADED_EVENT_QUEUED"
         );
     }
 }

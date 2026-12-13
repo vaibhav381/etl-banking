@@ -27,6 +27,10 @@ app:
     access-key: ${S3_ACCESS_KEY:test}
     secret-key: ${S3_SECRET_KEY:test}
     bucket: ${S3_BUCKET:banking-file-platform}
+  outbox:
+    poll-interval-ms: ${OUTBOX_POLL_INTERVAL_MS:1000}
+    batch-size: ${OUTBOX_BATCH_SIZE:20}
+    lock-duration-seconds: ${OUTBOX_LOCK_DURATION_SECONDS:60}
 
 management:
   endpoints:
