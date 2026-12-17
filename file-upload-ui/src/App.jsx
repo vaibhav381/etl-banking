@@ -1,4 +1,6 @@
 import { useState } from 'react'
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8085'
 export default function App() {
   const [file,setFile]=useState(null)
   const [period,setPeriod]=useState('202612')
@@ -12,7 +14,7 @@ export default function App() {
     body.append('file',file); body.append('reportingPeriod',period); body.append('submissionType',type)
     setBusy(true); setMessage('')
     try {
-      const response=await fetch('http://localhost:8101/api/files',{method:'POST',body})
+      const response=await fetch(`${API_BASE_URL}/api/slam/files`,{method:'POST',body})
       const result=await response.json()
       if (!response.ok) throw new Error(result.error || 'Upload failed')
       setMessage(`Upload successful. File ID: ${result.fileId}`)
