@@ -1,0 +1,43 @@
+server:
+  port: ${SERVER_PORT:8085}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: slam-service
+          uri: ${SLAM_SERVICE_URI:http://localhost:8101}
+          predicates:
+            - Path=/api/slam/**
+          filters:
+            - RewritePath=/api/slam/(?<remaining>.*), /api/${remaining}
+
+        - id: etl-service
+          uri: ${ETL_SERVICE_URI:http://localhost:8102}
+          predicates:
+            - Path=/api/etl/**
+
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          '[/**]':
+            allowed-origins:
+              - http://localhost:5173
+            allowed-methods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowed-headers:
+              - "*"
+            allow-credentials: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
