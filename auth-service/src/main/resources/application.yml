@@ -1,0 +1,24 @@
+server:
+  port: ${SERVER_PORT:8103}
+
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: ${AUTH_DB_URL:jdbc:mysql://localhost:3306/auth_db}
+    username: ${AUTH_DB_USERNAME:auth_user}
+    password: ${AUTH_DB_PASSWORD}
+  flyway:
+    enabled: true
+
+banking:
+  auth:
+    issuer: ${AUTH_ISSUER:http://auth-service:8103}
+    access-token-ttl-seconds: ${ACCESS_TOKEN_TTL_SECONDS:900}
+    key-directory: ${JWT_KEY_DIRECTORY:./auth-keys}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

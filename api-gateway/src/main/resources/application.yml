@@ -4,9 +4,19 @@ server:
 spring:
   application:
     name: api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWT_JWKS_URI:http://localhost:8103/oauth2/jwks}
   cloud:
     gateway:
       routes:
+        - id: auth-service
+          uri: ${AUTH_SERVICE_URI:http://localhost:8103}
+          predicates:
+            - Path=/api/auth/**
+
         - id: slam-service
           uri: ${SLAM_SERVICE_URI:http://localhost:8101}
           predicates:
@@ -35,6 +45,11 @@ spring:
             allowed-headers:
               - "*"
             allow-credentials: false
+
+banking:
+  security:
+    issuer: ${JWT_ISSUER:http://auth-service:8103}
+    audience: banking-api
 
 management:
   endpoints:
