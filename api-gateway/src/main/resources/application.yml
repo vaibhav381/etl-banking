@@ -12,7 +12,7 @@ spring:
           predicates:
             - Path=/api/slam/**
           filters:
-            - RewritePath=/api/slam/(?<remaining>.*), /api/${remaining}
+            - RewritePath=/api/slam/(?<remaining>.*), /api/$\\{remaining}
 
         - id: etl-service
           uri: ${ETL_SERVICE_URI:http://localhost:8102}
