@@ -93,6 +93,22 @@ services:
 
     depends_on:
       - kafka
+
+  api-gateway:
+    build:
+      context: ../api-gateway
+      dockerfile: Dockerfile
+    container_name: banking-api-gateway
+    restart: unless-stopped
+    ports:
+      - "8085:8085"
+    environment:
+      SERVER_PORT: 8085
+      SLAM_SERVICE_URI: http://host.docker.internal:8101
+      ETL_SERVICE_URI: http://host.docker.internal:8102
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 volumes:
   mysql-data:
   kafka-data:
