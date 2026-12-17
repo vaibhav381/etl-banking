@@ -9,20 +9,19 @@ A local learning platform with three independently runnable applications:
 ## Architecture
 
 ```text
-React UI
+React UI (5173)
    |
    | multipart/form-data
    v
-SLAM service (8101)
-   |---- S3Mock: original CSV
-   |---- MySQL slam_db: file_audit
+API Gateway (8085)
+   |---- /api/slam/** -> SLAM service (8101)
+   |                     |---- S3Mock: original CSV
+   |                     |---- MySQL slam_db: file_audit
+   |                     +---- Kafka: file-upload-events
    |
-   +---- Kafka: file-upload-events
-                    |
-                    v
-              ETL service (8102)
-                    |---- S3Mock: download CSV
-                    +---- MySQL etl_db: etl_file
+   +---- /api/etl/** ---> ETL service (8102)
+                          |---- S3Mock: download CSV
+                          +---- MySQL etl_db: etl_file
 ```
 
 ## Prerequisites
@@ -62,6 +61,7 @@ docker compose ps
 Wait until MySQL and Kafka are healthy. Useful local dashboards/endpoints:
 
 - Kafka UI: http://localhost:8080
+- API Gateway: http://localhost:8085
 - S3Mock API: http://localhost:9090
 - MySQL: localhost:3306
 - Kafka (host applications): localhost:9092
@@ -81,7 +81,30 @@ Run the Gradle `build` task for each project, or from Git Bash at the repository
 
 On Windows Command Prompt use `gradlew.bat` instead of `bash gradlew`. The Gradle wrapper is included in both Java projects.
 
-## 3. Start SLAM service
+## 3. Start API Gateway
+
+The gateway runs in Docker Compose on port 8085. SLAM and ETL are still run on the host from IntelliJ/Gradle. The gateway container reaches those host processes through Docker Desktop's `host.docker.internal` address.
+
+Start or rebuild the gateway:
+
+```bash
+cd infrastructure
+docker compose up -d --build api-gateway
+docker compose logs -f api-gateway
+```
+
+Check the gateway health endpoint:
+
+- http://localhost:8085/actuator/health
+
+The gateway exposes these routes:
+
+- `POST /api/slam/files` -> SLAM `POST /api/files`
+- `/api/etl/**` -> the same path on ETL
+
+The Vite UI uses `VITE_API_BASE_URL` (default `http://localhost:8085`). Copy `file-upload-ui/.env.example` to `file-upload-ui/.env.local` only if you need to override that default.
+
+## 4. Start SLAM service
 
 Run `SlamServiceApplication` from IntelliJ, or:
 
@@ -96,7 +119,7 @@ Check:
 
 - http://localhost:8101/actuator/health
 
-## 4. Start ETL service
+## 5. Start ETL service
 
 In a separate terminal, run `EtlServiceApplication`:
 
@@ -113,7 +136,7 @@ Check:
 
 Start ETL before uploading a file so the consumer is ready to process the event.
 
-## 5. Start the React UI
+## 6. Start the React UI
 
 In a third terminal:
 
@@ -125,18 +148,18 @@ npm run dev
 
 Open http://localhost:5173.
 
-Choose a CSV file, a valid reporting period (YYYYMM, month 01-12), and a submission type (BSST, CARDS, or MORTGAGE). The UI sends the multipart request to `POST http://localhost:8101/api/files`.
+Choose a CSV file, a valid reporting period (YYYYMM, month 01-12), and a submission type (BSST, CARDS, or MORTGAGE). The UI sends the multipart request through the gateway to `POST http://localhost:8085/api/slam/files`, which rewrites it to the existing SLAM endpoint `POST /api/files`.
 
 You can also test the API without the UI:
 
 ```bash
-curl -i -X POST http://localhost:8101/api/files \
+curl -i -X POST http://localhost:8085/api/slam/files \
   -F "file=@sample.csv" \
   -F "reportingPeriod=202612" \
   -F "submissionType=BSST"
 ```
 
-## 6. Verify the end-to-end flow
+## 7. Verify the end-to-end flow
 
 A successful upload response includes a `fileId`. Verify the corresponding records in DBeaver or a MySQL client.
 
@@ -183,7 +206,8 @@ The defaults in `application.yml` are for local development only. Do not use the
 - **Access denied / Flyway migration fails:** check the database users and passwords. The MySQL init script only runs when the data volume is first created.
 - **Kafka connection refused:** confirm Kafka is healthy and host applications use `localhost:9092` (not `kafka:29092`).
 - **Bucket not found:** check S3Mock is available at port 9090 and that SLAM startup completed its bucket initialization.
-- **Browser CORS error:** keep the Vite UI on port 5173; SLAM allows that local origin.
+- **Gateway cannot reach SLAM/ETL:** confirm both Java services are running on the host ports 8101 and 8102. The Compose gateway uses `host.docker.internal` to reach them.
+- **Browser CORS error:** keep the Vite UI on port 5173; the gateway allows that local origin.
 - **ETL row is FAILED:** inspect `error_message` in `etl_db.etl_file` and the ETL application logs.
 
 ## Current scope and known limitations
@@ -197,4 +221,4 @@ This is a learning starter, not production-ready:
 - The ETL unique `file_id` is a basic duplicate guard, not full idempotent processing.
 - Files are currently read into memory by the upload endpoint; large-file streaming is not implemented.
 - S3Mock is for local integration testing, not production object storage.
-- The Java services are currently run on the host; container images and deployment pipelines are future work.
+- The SLAM and ETL Java services are currently run on the host; the gateway is containerized. Containerizing SLAM and ETL and adding deployment pipelines are future work.
