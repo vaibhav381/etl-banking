@@ -176,8 +176,10 @@ services:
     depends_on:
       otel-agent-init:
         condition: service_completed_successfully
-      - slam-service
-      - etl-service
+      slam-service:
+        condition: service_started
+      etl-service:
+        condition: service_started
 
   file-upload-ui:
     build:
