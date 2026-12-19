@@ -1,4 +1,24 @@
 services:
+  jaeger:
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    container_name: banking-jaeger
+    restart: unless-stopped
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+      - "4318:4318"
+
+  otel-agent-init:
+    image: curlimages/curl:8.12.1
+    container_name: banking-otel-agent-init
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - curl -fsSL https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.34.0/opentelemetry-javaagent.jar -o /otel/opentelemetry-javaagent.jar
+    volumes:
+      - otel-agent-data:/otel
+
   prometheus:
     image: prom/prometheus:v3.5.0
     restart: unless-stopped
@@ -97,8 +117,12 @@ services:
       S3_ACCESS_KEY: test
       S3_SECRET_KEY: test
       S3_BUCKET: banking-file-platform
+    volumes:
+      - otel-agent-data:/otel:ro
     ports: ["8101:8101"]
     depends_on:
+      otel-agent-init:
+        condition: service_completed_successfully
       mysql:
         condition: service_healthy
       kafka:
@@ -123,8 +147,12 @@ services:
       S3_ACCESS_KEY: test
       S3_SECRET_KEY: test
       S3_BUCKET: banking-file-platform
+    volumes:
+      - otel-agent-data:/otel:ro
     ports: ["8102:8102"]
     depends_on:
+      otel-agent-init:
+        condition: service_completed_successfully
       mysql:
         condition: service_healthy
       kafka:
@@ -139,13 +167,19 @@ services:
     container_name: banking-api-gateway
     restart: unless-stopped
     ports: ["8085:8085"]
+    volumes:
+      - otel-agent-data:/otel:ro
     environment:
       SERVER_PORT: 8085
       SLAM_SERVICE_URI: http://slam-service:8101
       ETL_SERVICE_URI: http://etl-service:8102
     depends_on:
-      - slam-service
-      - etl-service
+      otel-agent-init:
+        condition: service_completed_successfully
+      slam-service:
+        condition: service_started
+      etl-service:
+        condition: service_started
 
   file-upload-ui:
     build:
@@ -161,3 +195,4 @@ volumes:
   kafka-data:
   s3mock-data:
   prometheus-data:
+  otel-agent-data:
