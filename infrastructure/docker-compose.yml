@@ -1,3 +1,9 @@
+x-otel-environment: &otel-environment
+  JAVA_TOOL_OPTIONS: "-javaagent:/otel/opentelemetry-javaagent.jar"
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_TRACES_EXPORTER: otlp
+
 services:
   jaeger:
     image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
@@ -12,6 +18,7 @@ services:
     image: curlimages/curl:8.12.1
     container_name: banking-otel-agent-init
     restart: "no"
+    user: "0:0"
     command:
       - sh
       - -c
@@ -107,6 +114,8 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
+      <<: *otel-environment
+      OTEL_SERVICE_NAME: slam-service
       SERVER_PORT: 8101
       DB_URL: jdbc:mysql://mysql:3306/slam_db
       DB_USERNAME: slam_user
@@ -136,6 +145,8 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
+      <<: *otel-environment
+      OTEL_SERVICE_NAME: etl-service
       SERVER_PORT: 8102
       DB_URL: jdbc:mysql://mysql:3306/etl_db
       DB_USERNAME: etl_user
@@ -170,6 +181,8 @@ services:
     volumes:
       - otel-agent-data:/otel:ro
     environment:
+      <<: *otel-environment
+      OTEL_SERVICE_NAME: api-gateway
       SERVER_PORT: 8085
       SLAM_SERVICE_URI: http://slam-service:8101
       ETL_SERVICE_URI: http://etl-service:8102
