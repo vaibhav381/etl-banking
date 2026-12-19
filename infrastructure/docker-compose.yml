@@ -1,4 +1,19 @@
 services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    ports: ["9091:9090"]
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    depends_on:
+      - slam-service
+      - etl-service
+      - api-gateway
+
   s3mock:
     image: adobe/s3mock:5.2.3
     restart: unless-stopped
@@ -145,3 +160,4 @@ volumes:
   mysql-data:
   kafka-data:
   s3mock-data:
+  prometheus-data:
