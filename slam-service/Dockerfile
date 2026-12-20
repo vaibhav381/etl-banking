@@ -12,7 +12,9 @@ RUN chmod +x gradlew
 RUN ./gradlew bootJar --no-daemon
 
 # Runtime stage
-FROM eclipse-temurin:22-jre
+# Keep a full JDK in this local diagnostics lab image so jcmd, jstack,
+# jmap and jfr are available inside the SLAM container.
+FROM eclipse-temurin:22-jdk
 
 WORKDIR /app
 
