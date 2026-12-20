@@ -42,7 +42,7 @@ public class JvmDiagnosticsService {
         Thread second = new Thread(() -> {
             synchronized (secondLock) {
                 bothThreadsHoldOneLock.countDown();
-                awaitOtherThread();
+                awaitOtherThread(bothThreadsHoldOneLock);
                 synchronized (firstLock) {
                     // Intentionally unreachable: this thread is part of the lab deadlock.
                 }
