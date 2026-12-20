@@ -115,6 +115,16 @@ services:
     restart: unless-stopped
     environment:
       <<: *otel-environment
+      # Local-only VisualVM/JMX access. Published on host loopback only.
+      JAVA_TOOL_OPTIONS: >-
+        -javaagent:/otel/opentelemetry-javaagent.jar
+        -Dcom.sun.management.jmxremote
+        -Dcom.sun.management.jmxremote.port=9010
+        -Dcom.sun.management.jmxremote.rmi.port=9010
+        -Dcom.sun.management.jmxremote.authenticate=false
+        -Dcom.sun.management.jmxremote.ssl=false
+        -Dcom.sun.management.jmxremote.local.only=false
+        -Djava.rmi.server.hostname=localhost
       OTEL_SERVICE_NAME: slam-service
       SLAM_DIAGNOSTICS_ENABLED: "true"
       SERVER_PORT: 8101
@@ -129,7 +139,10 @@ services:
       S3_BUCKET: banking-file-platform
     volumes:
       - otel-agent-data:/otel:ro
-    ports: ["8101:8101"]
+    ports:
+      - "8101:8101"
+      # JMX for VisualVM on this machine only; do not expose beyond localhost.
+      - "127.0.0.1:9010:9010"
     depends_on:
       otel-agent-init:
         condition: service_completed_successfully
