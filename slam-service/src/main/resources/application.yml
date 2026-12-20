@@ -27,13 +27,11 @@ app:
     access-key: ${S3_ACCESS_KEY:test}
     secret-key: ${S3_SECRET_KEY:test}
     bucket: ${S3_BUCKET:banking-file-platform}
+  diagnostics:
+    enabled: ${SLAM_DIAGNOSTICS_ENABLED:false}
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info,prometheus
-
-app:
-  diagnostics:
-    enabled: ${SLAM_DIAGNOSTICS_ENABLED:false}
