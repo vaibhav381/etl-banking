@@ -116,6 +116,7 @@ services:
     environment:
       <<: *otel-environment
       OTEL_SERVICE_NAME: slam-service
+      SLAM_DIAGNOSTICS_ENABLED: "true"
       SERVER_PORT: 8101
       DB_URL: jdbc:mysql://mysql:3306/slam_db
       DB_USERNAME: slam_user
