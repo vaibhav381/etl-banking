@@ -19,7 +19,7 @@ public class EtlFileProcessor {
             event.fileId(),event.fileName(),event.reportingPeriod());
         try (ResponseInputStream<GetObjectResponse> input=s3.getObject(GetObjectRequest.builder().bucket(event.bucket()).key(event.objectKey()).build());
              BufferedReader reader=new BufferedReader(new InputStreamReader(input,StandardCharsets.UTF_8))) {
-            long rows=reader.lines().skip(1).filter(line -> !line.isBlank()).count();
+            long rows=reader.lines().skip(2).filter(line -> !line.isBlank()).count();
             jdbc.update("UPDATE etl_file SET status='COMPLETED',records_processed=? WHERE file_id=?",rows,event.fileId());
         } catch(Exception ex) {
             String message=ex.getMessage()==null ? "Unknown processing error" : ex.getMessage();
