@@ -48,6 +48,8 @@ Edit `infrastructure/.env` and set local passwords. The values must match the cr
 MYSQL_ROOT_PASSWORD=LocalRoot_123
 SLAM_DB_PASSWORD=SlamLocal_123
 ETL_DB_PASSWORD=EtlLocal_123
+GRAFANA_ADMIN_USER=admin
+GRAFANA_ADMIN_PASSWORD=change_this_local_password
 ```
 
 Start MySQL, Kafka, Kafka UI, and S3Mock:
@@ -65,6 +67,9 @@ Wait until MySQL and Kafka are healthy. Useful local dashboards/endpoints:
 - S3Mock API: http://localhost:9090
 - MySQL: localhost:3306
 - Kafka (host applications): localhost:9092
+- Grafana: http://localhost:3000 (local default login: `admin` / `admin`; change it after first login)
+- Prometheus: http://localhost:9091
+- Jaeger: http://localhost:16686
 
 The MySQL initialization script creates `slam_db`, `etl_db`, and their application users on the first initialization of the MySQL data volume. **Do not run `docker compose down -v` unless you intend to delete the local database and Kafka/S3Mock volumes.** If the MySQL volume already exists, changing the initialization script does not rerun it.
 

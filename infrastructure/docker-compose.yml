@@ -41,6 +41,21 @@ services:
       - etl-service
       - api-gateway
 
+  grafana:
+    image: grafana/grafana:12.3.0
+    container_name: banking-grafana
+    restart: unless-stopped
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+    depends_on:
+      - prometheus
+      - jaeger
+
   s3mock:
     image: adobe/s3mock:5.2.3
     restart: unless-stopped
@@ -208,4 +223,5 @@ volumes:
   kafka-data:
   s3mock-data:
   prometheus-data:
+  grafana-data:
   otel-agent-data:
