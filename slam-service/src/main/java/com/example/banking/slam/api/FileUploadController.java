@@ -1,16 +1,14 @@
 package com.example.banking.slam.api;
 
+import com.example.banking.slam.entity.FileAudit;
 import com.example.banking.slam.service.FileUploadService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -32,5 +30,11 @@ public class FileUploadController {
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(service.upload(file, reportingPeriod, submissionType));
+    }
+
+    @GetMapping("/data")
+    public ResponseEntity<List<FileAudit>> getData(){
+       List<FileAudit> allFiles =  service.getAllFileAuditDetails();
+       return ResponseEntity.ok(allFiles);
     }
 }

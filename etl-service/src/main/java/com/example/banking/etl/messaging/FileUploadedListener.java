@@ -13,4 +13,9 @@ public class FileUploadedListener {
     public void onMessage(String message) throws Exception {
         processor.process(mapper.readValue(message,FileUploadedEvent.class));
     }
+
+    @KafkaListener(topics = "file-upload-events", groupId="etl-service")
+    public void onMessage(FileUploadedEvent event) throws Exception {
+        processor.process(event);
+    }
 }

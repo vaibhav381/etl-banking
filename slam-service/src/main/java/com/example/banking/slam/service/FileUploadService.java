@@ -1,6 +1,8 @@
 package com.example.banking.slam.service;
 
+import com.example.banking.slam.entity.FileAudit;
 import com.example.banking.slam.messaging.FileUploadedEvent;
+import com.example.banking.slam.repository.FileAuditRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -11,6 +13,7 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -23,19 +26,22 @@ public class FileUploadService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper objectMapper;
     private final String bucket;
+    private final FileAuditRepository repo;
 
     public FileUploadService(
             S3Client s3,
             KafkaTemplate<String, String> kafka,
             JdbcTemplate jdbc,
             ObjectMapper objectMapper,
-            @Value("${app.s3.bucket}") String bucket
+            @Value("${app.s3.bucket}") String bucket,
+            FileAuditRepository repo
     ) {
         this.s3 = s3;
         this.kafka = kafka;
         this.jdbc = jdbc;
         this.objectMapper = objectMapper;
         this.bucket = bucket;
+        this.repo =repo;
     }
 
     public Map<String, Object> upload(MultipartFile file, String period, String type) {
@@ -61,7 +67,7 @@ public class FileUploadService {
                             .key(key)
                             .contentType("text/csv")
                             .build(),
-                    RequestBody.fromBytes(file.getBytes())
+                    RequestBody.fromInputStream(file.getInputStream(),file.getSize())
             );
         } catch (Exception exception) {
             throw new IllegalStateException("S3 upload failed: " + exception.getMessage(), exception);
@@ -90,5 +96,9 @@ public class FileUploadService {
                 "reportingPeriod", period,
                 "status", "UPLOADED_AND_EVENT_SENT"
         );
+    }
+
+    public List<FileAudit> getAllFileAuditDetails(){
+        return repo.findAll();
     }
 }

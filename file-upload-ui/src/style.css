@@ -4,6 +4,27 @@ body { margin:0; min-height:100vh; display:grid; place-items:center; background:
 h1 { margin-top:0; }
 label { display:block; margin:18px 0; font-weight:600; }
 input,select { display:block; width:100%; margin-top:8px; padding:11px; border:1px solid #cfd6df; border-radius:6px; font:inherit; }
-button { width:100%; padding:12px; border:0; border-radius:6px; background:#175cd3; color:white; font-size:16px; cursor:pointer; }
+button { width:50%; padding:12px; border-radius:16px; background:#175cd3; color:white; font-size:16px; cursor:pointer; }
 button:disabled { opacity:.6; cursor:wait; }
 .message { margin-top:20px; overflow-wrap:anywhere; }
+.popup-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.popup-content {
+    background: white;
+    padding: 20px;
+    width: 80%;
+    max-height: 80vh;
+    overflow-y: auto;
+    border-radius: 8px;
+}
